@@ -3,8 +3,11 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv venv -p 3.12 && uv pip install -e ".[dev]"
+      - run: uv venv -p ${{ matrix.python }} && uv pip install -e ".[dev]"
       - run: .venv/bin/python -m pytest -q
