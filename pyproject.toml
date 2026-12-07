@@ -20,6 +20,9 @@ mcp = ["fastmcp>=2"]
 [project.scripts]
 testgym-build-task = "testgym.build_task:main"
 testgym-grade = "testgym.grader:main"
+testgym-redteam = "testgym.redteam:main"
+testgym-reliability = "testgym.reliability:main"
+testgym-report = "testgym.report:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/testgym"]

@@ -6,3 +6,7 @@ checkouts/
 data/workspaces/
 data/hidden/
 repos/vetting_results.json
+results/*
+!results/demo/
+results/demo/data/
+results/demo/runs.jsonl
