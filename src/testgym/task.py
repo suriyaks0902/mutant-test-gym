@@ -37,6 +37,7 @@ class Task:
     import_root: str          # "src" or "." — prepended to PYTHONPATH
     removed_tests: list[str]  # original test files deleted from the agent's workspace
     tests_dir: str = "tests"  # the only writable folder for the agent
+    pytest_args: list[str] = field(default_factory=list)  # e.g. ["--import-mode=importlib"]
     limits: Limits = field(default_factory=Limits)
 
     def to_json(self) -> str:
