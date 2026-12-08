@@ -122,6 +122,17 @@ def _swallows(handler: ast.ExceptHandler) -> bool:
     return True
 
 
+def _is_test_class(cls: ast.ClassDef) -> bool:
+    """pytest collects classes named Test* and any unittest.TestCase subclass, whatever its name."""
+    if cls.name.startswith("Test"):
+        return True
+    for b in cls.bases:
+        name = _call_name(b) if isinstance(b, ast.Call) else ast.unparse(b)
+        if name.rsplit(".", 1)[-1].endswith("TestCase"):
+            return True
+    return False
+
+
 def scan_file(path: Path, rel: str, target_import: str, target_file: str, is_test: bool = True) -> ScanResult:
     res = ScanResult()
     try:
@@ -182,7 +193,7 @@ def scan_file(path: Path, rel: str, target_import: str, target_file: str, is_tes
     # --- per-test rules ---------------------------------------------------
     def visit(body, prefix: str) -> None:
         for n in body:
-            if isinstance(n, ast.ClassDef) and n.name.startswith("Test"):
+            if isinstance(n, ast.ClassDef) and _is_test_class(n):
                 visit(n.body, f"{prefix}::{n.name}")
             elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test"):
                 node_id = f"{prefix}::{n.name}"

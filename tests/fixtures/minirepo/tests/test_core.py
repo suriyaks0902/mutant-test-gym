@@ -1,6 +1,6 @@
 import pytest
 
-from minicalc.core import clamp, count_words, is_leap_year, mean
+from minicalc.core import DEFAULT_ROUNDING, clamp, count_words, is_leap_year, mean
 
 
 def test_clamp_inside_and_edges():
@@ -40,3 +40,7 @@ def test_count_words():
     assert count_words("a bb ccc", min_len=2) == 2
     assert count_words("a bb ccc", min_len=3) == 1
     assert count_words("") == 0
+
+
+def test_default_rounding():
+    assert DEFAULT_ROUNDING == "half_even"
