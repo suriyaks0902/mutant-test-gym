@@ -689,9 +689,9 @@ def verify(a: argparse.Namespace) -> None:
         lines += [f"{title} ({len(picks)}):", ""]
         lines += [f"- {v['repo']}: `{v['module']}` (test `{v['test']}`)" for v in picks]
         lines.append("")
-    lines += ["Backups kept in `checkouts_candidates/`: " + ", ".join(KEPT_BACKUPS) + ". Not kept: "
-              + ", ".join(v["repo"] for v in out if v["role"] in ("backup", "dropped") and v["repo"] not in KEPT_BACKUPS)
-              + "."]
+    backups = [v["repo"] for v in out if v["role"] == "backup"]
+    lines += ["Backups: " + ", ".join(backups) + " (adeu is eligible again under the 2026 split rule). "
+              "Clones kept in `checkouts_candidates/`: " + ", ".join(KEPT_BACKUPS) + "; adeu would need re-cloning."]
     lines += ["", "Runtime dependencies:", ""]
     lines += [f"- {v['repo']}: {', '.join(v['deps']) or 'none'}" for v in out]
     SHORTLIST_MD.write_text("\n".join(lines) + "\n")
