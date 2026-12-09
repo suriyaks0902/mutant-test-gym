@@ -10,3 +10,4 @@ results/*
 !results/demo/
 results/demo/data/
 results/demo/runs.jsonl
+checkouts_candidates/
