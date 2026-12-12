@@ -5,6 +5,7 @@ __pycache__/
 checkouts/
 data/workspaces/
 data/hidden/
+data/tasks/
 repos/vetting_results.json
 results/*
 !results/demo/

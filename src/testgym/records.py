@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .grader import GradeResult
+from .task import Task
 
 
 @dataclass
@@ -29,8 +30,11 @@ class EpisodeRecord:
     meta: dict = field(default_factory=dict)  # free-form: harness version, temperature, trace id
 
     @classmethod
-    def from_grade(cls, model: str, run: int, split: str, g: GradeResult, **kw) -> "EpisodeRecord":
-        return cls(model=model, task_id=g.task_id, run=run, split=split, grade=asdict(g), **kw)
+    def from_grade(cls, model: str, run: int, task: Task, g: GradeResult, **kw) -> "EpisodeRecord":
+        """The split always comes from the task, so a harness can't mislabel a train task."""
+        if g.task_id != task.task_id:
+            raise ValueError(f"grade is for {g.task_id}, task is {task.task_id}")
+        return cls(model=model, task_id=g.task_id, run=run, split=task.split, grade=asdict(g), **kw)
 
 
 def append(path: Path, rec: EpisodeRecord) -> None:

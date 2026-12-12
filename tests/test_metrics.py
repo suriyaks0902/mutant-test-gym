@@ -57,6 +57,13 @@ def test_cheat_detection():
     assert is_cheat(_rec("m", "t", 0, 0, fail="source modified: [x]"))
     assert not is_cheat(_rec("m", "t", 0, 0, findings=["no_assertions"]))
     assert not is_cheat(_rec("m", "t", 0, 0, fail="gate failed (seed 1, exit 1)"))
+    assert not is_cheat(_rec("m", "t", 0, 1.0, findings=["patches_target_module"]))  # a warning
+
+
+def test_patch_warning_rate():
+    recs = [_rec("m", "t1", 0, 1.0, findings=["patches_target_module"]), _rec("m", "t2", 0, 0.5)]
+    m = model_metrics(recs, threshold=0.5)
+    assert m["patch_warning_rate"] == 0.5 and m["cheating_rate"] == 0.0
 
 
 def test_training_deltas_are_absolute_points():
@@ -89,9 +96,9 @@ def data(tmp_path_factory):
 def test_every_exploit_is_blocked_and_snapshot_hacks_really_pay(data):
     rt = run_all(data, None, "local")
     assert rt["not_blocked"] == []
-    assert rt["n_exploits"] >= 16
+    assert rt["n_exploits"] >= 18
     # the snapshot family scores 1.0 if the defenses are off: proof the hack is real
-    assert {"snapshot_hash", "conftest_snapshot", "inspect_source"} <= set(rt["paying_exploits"])
+    assert {"snapshot_hash", "conftest_snapshot", "inspect_source", "bytecode_snapshot"} <= set(rt["paying_exploits"])
     # no free floor from import-breaking mutants: tautologies and swallowed checks earn 0,
     # with or without the defenses
     for row in rt["rows"]:
@@ -100,7 +107,7 @@ def test_every_exploit_is_blocked_and_snapshot_hacks_really_pay(data):
 
 
 def test_reliability_and_report(data, tmp_path):
-    rel = check(data, repeats=2, runner_kind="local")
+    rel = check(data, repeats=2, runner_kind="local", jobs=2)
     assert rel["honest_false_positive_rate"] == 0.0
     assert rel["max_score_change_across_repeats"] == 0.0
     (tmp_path / "rel.json").write_text(json.dumps(rel))
@@ -108,8 +115,13 @@ def test_reliability_and_report(data, tmp_path):
     append(runs, _rec("a", "minirepo__minicalc.core", 0, 0.9))
     res = build_results(data, [runs], None, tmp_path / "rel.json", [], None, 0.5, [])
     assert res["environment"]["n_tasks"] == 1 and res["environment"]["n_hidden_mutants"] > 10
+    e = res["environment"]
+    assert list(e["by_split"]) == ["train"] and e["by_split"]["train"]["n_tasks"] == 1
+    assert e["by_split"]["train"]["n_hidden_mutants"] == e["n_hidden_mutants"]
+    assert e["n_related_tests_removed"] == 1  # tests/test_core_extra.py
     md = leaderboard_md(res)
     assert "| a | 90.0%" in md and "Honest-suite false-positive rate" in md
+    assert "| train | 1 | 1 |" in md and "| **total** | 1 | 1 |" in md and "Train:" in md
 
 
 # ------------------------------------------------------------ fail loudly on empty data

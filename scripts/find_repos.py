@@ -14,7 +14,7 @@ installed or run on the host. testgym.mutate.generate_mutants only parses the so
 Pipeline:
 1. GitHub search (via `gh api`): language Python, license MIT/Apache-2.0/BSD-2/BSD-3,
    pushed after 2025-06-01, >= 50 stars, not a fork, not archived, < 50 MB, one query per
-   (topic, license). Repos already in repos/starter.yaml are excluded.
+   (topic, license). Repos already in repos/repos.yaml are excluded.
 2. Shallow clone each into checkouts_candidates/ and reject: native code outside tests,
    setup.py with ext_modules, no pytest-style tests, needs services.
 3. Module/test pairs: X.py (100-800 lines) with test_X.py or X_test.py. Count candidate
@@ -49,7 +49,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from testgym.mutate import generate_mutants  # noqa: E402
 
 CANDIDATES_DIR = ROOT / "checkouts_candidates"
-STARTER = ROOT / "repos" / "starter.yaml"
+STARTER = ROOT / "repos" / "repos.yaml"
 OUT_CSV = ROOT / "repos" / "candidates.csv"
 
 LICENSES = ["mit", "apache-2.0", "bsd-2-clause", "bsd-3-clause"]
@@ -88,7 +88,7 @@ def search_query(topic: str, license_key: str) -> str:
 
 
 def starter_names(starter_yaml: str) -> set[str]:
-    """owner/name (lower case) of every repo in starter.yaml."""
+    """owner/name (lower case) of every repo in repos.yaml."""
     out = set()
     for r in yaml.safe_load(starter_yaml)["repos"]:
         out.add("/".join(r["url"].rstrip("/").removesuffix(".git").split("/")[-2:]).lower())
@@ -98,7 +98,7 @@ def starter_names(starter_yaml: str) -> set[str]:
 def metadata_reject(item: dict, excluded: set[str]) -> str | None:
     """Re-check the search filters on the returned metadata (search is fuzzy). None = keep."""
     if item["full_name"].lower() in excluded:
-        return "already in starter.yaml"
+        return "already in repos.yaml"
     if item.get("fork"):
         return "fork"
     if item.get("archived"):
@@ -702,7 +702,7 @@ def semver(a: argparse.Namespace) -> None:
     """Every semver source module with its mutant count and name-matched test file (any size)."""
     repo = ROOT / "checkouts" / "semver"
     if not repo.exists():
-        raise SystemExit("checkouts/semver missing: run `python3 scripts/week1.py clone` first")
+        raise SystemExit("checkouts/semver missing: run `python3 scripts/pipeline.py clone` first")
     paths = tracked_files(repo)
     matched = dict(find_pairs(paths))
     tests = [p for p in paths if is_test_file_name(PurePosixPath(p).name)]

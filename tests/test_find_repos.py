@@ -30,7 +30,7 @@ def test_starter_names_reads_owner_and_repo():
 
 def test_metadata_reject():
     assert fr.metadata_reject(_item(), set()) is None
-    assert fr.metadata_reject(_item(full_name="Suor/funcy"), {"suor/funcy"}) == "already in starter.yaml"
+    assert fr.metadata_reject(_item(full_name="Suor/funcy"), {"suor/funcy"}) == "already in repos.yaml"
     assert fr.metadata_reject(_item(fork=True), set()) == "fork"
     assert fr.metadata_reject(_item(archived=True), set()) == "archived"
     assert fr.metadata_reject(_item(language="Rust"), set()) == "language not Python"
