@@ -75,7 +75,7 @@ class DockerRunner:
         self.memory = memory
 
     def _run(self, workdir: Path, command: list[str], import_root: str, timeout: int) -> RunResult:
-        name = f"testgym-run-{uuid.uuid4().hex[:12]}"
+        name = f"mutant-test-gym-run-{uuid.uuid4().hex[:12]}"
         cmd = [
             "docker", "run", "--rm", "--name", name, "--network", "none",
             "--cpus", self.cpus, "--memory", self.memory, "--pids-limit", "256",

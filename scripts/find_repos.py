@@ -8,7 +8,7 @@
 Nothing here adds a repo to the benchmark; repos/candidates.csv is a list to choose from.
 
 Safety: candidate repos are only cloned and read as text. Their code is never imported,
-installed or run on the host. testgym.mutate.generate_mutants only parses the source
+installed or run on the host. mutant_test_gym.mutate.generate_mutants only parses the source
 (ast.parse + compile, no exec).
 
 Pipeline:
@@ -46,7 +46,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from testgym.mutate import generate_mutants  # noqa: E402
+from mutant_test_gym.mutate import generate_mutants  # noqa: E402
 
 CANDIDATES_DIR = ROOT / "checkouts_candidates"
 STARTER = ROOT / "repos" / "repos.yaml"

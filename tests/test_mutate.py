@@ -1,4 +1,4 @@
-from testgym.mutate import generate_mutants
+from mutant_test_gym.mutate import generate_mutants
 
 SRC = '''"""Docstring with 1 + 1 should not be mutated."""
 from typing import Optional
@@ -172,7 +172,7 @@ def test_rem_met_call():
 
 
 def test_every_mutant_has_a_known_family():
-    from testgym.mutate import FAMILIES
+    from mutant_test_gym.mutate import FAMILIES
     src = SRC + "\n\ndef g(xs, n):\n    for x in xs:\n        if x:\n            break\n    while n:\n        n -= 1\n"
     ms = generate_mutants(src, "pkg/m.py")
     assert {m.family for m in ms} <= set(FAMILIES)

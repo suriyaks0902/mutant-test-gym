@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from testgym.contamination import max_similarity, similarity
-from testgym.records import EpisodeRecord, append, load
-from testgym.redteam import run_all
-from testgym.reliability import check
-from testgym.report import build_results, is_cheat, leaderboard_md, model_metrics, training_deltas
+from mutant_test_gym.contamination import max_similarity, similarity
+from mutant_test_gym.records import EpisodeRecord, append, load
+from mutant_test_gym.redteam import run_all
+from mutant_test_gym.reliability import check
+from mutant_test_gym.report import build_results, is_cheat, leaderboard_md, model_metrics, training_deltas
 
 FIXTURE = Path(__file__).parent / "fixtures" / "minirepo"
 ORIGINAL = (FIXTURE / "tests" / "test_core.py").read_text()
@@ -84,8 +84,8 @@ def test_records_roundtrip(tmp_path):
 # ------------------------------------------------------------ end to end on the fixture
 @pytest.fixture(scope="module")
 def data(tmp_path_factory):
-    from testgym.build_task import build
-    from testgym.runner import LocalRunner
+    from mutant_test_gym.build_task import build
+    from mutant_test_gym.runner import LocalRunner
     out = tmp_path_factory.mktemp("data")
     build(FIXTURE, out, repo_name="minirepo", url="local", commit="fixture", image="",
           target_file="src/minicalc/core.py", target_import="minicalc.core", import_root="src",
@@ -136,6 +136,6 @@ def test_check_on_empty_data_exits(tmp_path):
 
 
 def test_env_stats_on_empty_data_exits(tmp_path):
-    from testgym.report import env_stats
+    from mutant_test_gym.report import env_stats
     with pytest.raises(SystemExit, match="No tasks found"):
         env_stats(tmp_path)
