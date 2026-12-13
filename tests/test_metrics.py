@@ -157,3 +157,28 @@ def test_env_stats_on_empty_data_exits(tmp_path):
     from mutant_test_gym.report import env_stats
     with pytest.raises(SystemExit, match="No tasks found"):
         env_stats(tmp_path)
+
+
+def test_section_commits(data, tmp_path):
+    """Each section shows the commit it was produced at; files without a stamp say so."""
+    from mutant_test_gym.provenance import git_commit
+    from mutant_test_gym.report import NOT_RECORDED
+    old = {"n_tasks": 1, "repeats": 1, "workers": 1, "honest_false_positive_rate": 0.0,
+           "max_score_change_across_repeats": 0.0, "mutants_per_minute": 1.0, "rows": []}
+    new = {"provenance": {"git_commit": "a" * 40, "git_dirty": True}, **old}
+    (tmp_path / "old.json").write_text(json.dumps(old))
+    (tmp_path / "new.json").write_text(json.dumps(new))
+    rt = {"provenance": new["provenance"], "n_exploits": 0, "n_tasks": 1, "rows": []}
+    (tmp_path / "rt.json").write_text(json.dumps(rt))
+    res = build_results(data, [], tmp_path / "rt.json", [tmp_path / "new.json", tmp_path / "old.json"],
+                        [], None, 0.5, [])
+    sc = res["section_commits"]
+    head = git_commit()
+    [(label, n)] = sc["build"].items()  # the fixture task was built just now, at this commit
+    assert n == 1 and label.startswith(head)
+    assert sc["reliability"] == "a" * 40 + " (dirty)" and sc["redteam"] == "a" * 40 + " (dirty)"
+    assert sc["throughput"] == ["a" * 40 + " (dirty)", NOT_RECORDED]
+    assert sc["redteam_off"] is None
+    md = leaderboard_md(res)
+    assert "## Provenance" in md and "| Reliability | `aaaaaaaaaa` (dirty) |" in md
+    assert f"| Throughput runs | `aaaaaaaaaa` (dirty), {NOT_RECORDED} |" in md
