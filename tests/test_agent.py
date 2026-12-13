@@ -417,7 +417,7 @@ def test_profile_is_recorded_and_large_modules_page(data, tmp_path):
     from mutant_test_gym.agent.harness import load_limits
     small, bench = load_limits("small"), load_limits("benchmark")
     assert small.context_budget_tokens == 32000 and bench.context_budget_tokens == 64000
-    assert bench.pin_cap_tokens == 20000 and bench.trim_at == 0.6 and bench.profile == "benchmark"
+    assert bench.pin_cap_tokens == 24000 and bench.trim_at == 0.6 and bench.profile == "benchmark"
     rec = _episode(data, tmp_path, ScriptedModel([[("submit", {})]]), small)
     assert rec.profile == "small" and rec.context_budget_tokens == 32000 and rec.module_pinned
     # a pin cap below the module's size falls back to paging
