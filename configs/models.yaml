@@ -3,9 +3,9 @@
 # https://platform.claude.com/docs/en/about-claude/pricing before trusting a cost number.
 # long_context_*: rates when one request's prompt (input + cache reads + cache writes) is
 # above long_context_threshold tokens.
-# cache_read / cache_write: not listed for Haiku 5.5 on the page we checked; set to the usual
-# 0.1x / 1.25x of the input price. The episode records keep raw token counts, so costs can
-# be recomputed if a price turns out wrong.
+# cache_read / cache_write (5-minute cache): Haiku 5.5 0.1x / 1.25x input (confirmed by Suriya
+# 2026-12-13); Opus 5.5 cache read 0.05x input (set 2026-12-13 for week 6). The episode
+# records keep raw token counts, so costs can be recomputed if a price changes.
 models:
   claude-haiku-5-5:
     provider: anthropic
@@ -33,7 +33,7 @@ models:
     api_model: claude-opus-5-5
     input: 4.00
     output: 20.00
-    cache_read: 0.20
-    cache_write: 5.00
+    cache_read: 0.20      # 0.05x input
+    cache_write: 5.00     # 1.25x input
     max_output_tokens: 16000
     effort: medium
