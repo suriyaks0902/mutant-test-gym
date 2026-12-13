@@ -1,11 +1,17 @@
 # Models the harness can run, and their prices (USD per million tokens).
-# Prices are Anthropic first-party API list prices as of 2026-12-13; check
-# https://platform.claude.com/docs/en/about-claude/pricing before trusting a cost number.
-# long_context_*: rates when one request's prompt (input + cache reads + cache writes) is
-# above long_context_threshold tokens.
-# cache_read / cache_write (5-minute cache): Haiku 5.5 0.1x / 1.25x input (confirmed by Suriya
-# 2026-12-13); Opus 5.5 cache read 0.05x input (set 2026-12-13 for week 6). The episode
-# records keep raw token counts, so costs can be recomputed if a price changes.
+# Source: https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-13);
+# long-context rule: https://platform.claude.com/docs/en/about-claude/pricing#long-context-pricing
+# - Haiku 5.5 is priced by prompt length. A request whose prompt is over 100,000 tokens
+#   (input + cache reads + cache writes all count) pays the higher card for the whole
+#   request: input $0.50, output $2.50, 5-min cache write $0.625, cache hit $0.05 (5x the
+#   up-to-100K card). The code applies long_context_* and scales the cache prices by
+#   long_context_input / input (= 5x).
+# - Sonnet 5.5 and Opus 5.5 have no long-context surcharge (full 1M context at standard price).
+# - cache_read: Haiku 5.5 0.1x input; Sonnet 5.5 and Opus 5.5 0.05x input (pricing page
+#   footnote). cache_write: 5-minute cache, 1.25x input. Confirmed by Suriya 2026-12-13.
+# - max_output_tokens: the documented synchronous limit, 128K for all three
+#   (https://platform.claude.com/docs/en/about-claude/models/overview).
+# The episode records keep raw token counts, so costs can be recomputed if a price changes.
 models:
   claude-haiku-5-5:
     provider: anthropic
@@ -17,7 +23,7 @@ models:
     long_context_threshold: 100000
     long_context_input: 0.50
     long_context_output: 2.50
-    max_output_tokens: 16000
+    max_output_tokens: 128000
     effort: medium
   claude-sonnet-5-5:
     provider: anthropic
@@ -26,7 +32,7 @@ models:
     output: 10.00
     cache_read: 0.10
     cache_write: 2.50
-    max_output_tokens: 16000
+    max_output_tokens: 128000
     effort: medium
   claude-opus-5-5:
     provider: anthropic
@@ -35,5 +41,5 @@ models:
     output: 20.00
     cache_read: 0.20      # 0.05x input
     cache_write: 5.00     # 1.25x input
-    max_output_tokens: 16000
+    max_output_tokens: 128000
     effort: medium

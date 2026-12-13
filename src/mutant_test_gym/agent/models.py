@@ -86,6 +86,7 @@ class ModelResponse:
     stop_reason: str             # end_turn | tool_use | max_tokens | refusal | ...
     usage: Usage = field(default_factory=Usage)
     request_id: str | None = None
+    dropped_thinking: int = 0    # earlier thinking blocks the API dropped (history was trimmed)
 
 
 class Model:
@@ -112,8 +113,23 @@ def load_dotenv(path: Path | None = None) -> None:
             os.environ[k] = v
 
 
+THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01"
+
+
 class AnthropicModel(Model):
-    """Claude through the official SDK, with automatic prompt caching of the growing prefix."""
+    """Claude through the official SDK, with automatic prompt caching of the growing prefix.
+
+    Streams (the SDK requires it for large max_tokens; the config uses the model's documented
+    128K output limit) and returns the final message.
+
+    The harness trims old tool outputs (harness.py), which edits earlier messages. Current
+    Claude models sign each thinking block with the conversation before it and reject a
+    replayed block whose history changed (the "history-editing check", enforced for accounts
+    created on or after 2026-08-31). So every request sets
+    thinking.block_binding.prefix_mismatch_behavior = "drop_block": the API drops thinking
+    blocks after the first edited message instead of failing, the request goes through, and
+    the model thinks again where it needs to. The count is kept per response.
+    """
 
     def __init__(self, config: ModelConfig, client=None):
         import anthropic
@@ -125,14 +141,19 @@ class AnthropicModel(Model):
         kw = {}
         if self.config.effort:
             kw["output_config"] = {"effort": self.config.effort}
-        r = self.client.messages.create(
-            model=self.config.api_model, max_tokens=max_tokens, system=system, messages=messages,
-            tools=tools, cache_control={"type": "ephemeral"}, **kw)
+        with self.client.beta.messages.stream(
+                model=self.config.api_model, max_tokens=max_tokens, system=system, messages=messages,
+                tools=tools, cache_control={"type": "ephemeral"}, betas=[THINKING_BINDING_BETA],
+                thinking={"type": "adaptive", "block_binding": {"prefix_mismatch_behavior": "drop_block"}},
+                **kw) as stream:
+            r = stream.get_final_message()
         u = r.usage
         usage = Usage(u.input_tokens or 0, u.output_tokens or 0, getattr(u, "cache_read_input_tokens", 0) or 0,
                       getattr(u, "cache_creation_input_tokens", 0) or 0)
         content = [b.model_dump(mode="json", exclude_none=True) for b in r.content]
-        return ModelResponse(content, r.stop_reason or "", usage, getattr(r, "_request_id", None))
+        dropped = sum(1 for x in (getattr(r, "input_transformations", None) or [])
+                      if getattr(x, "type", None) == "thinking_dropped")
+        return ModelResponse(content, r.stop_reason or "", usage, getattr(r, "_request_id", None), dropped)
 
 
 # provider name in configs/models.yaml -> class. An OpenAI-compatible (vLLM) provider would
