@@ -13,3 +13,4 @@ results/demo/data/
 results/demo/runs.jsonl
 checkouts_candidates/
 CLAUDE.md
+logs/

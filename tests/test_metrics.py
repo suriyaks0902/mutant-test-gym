@@ -107,7 +107,7 @@ def test_every_exploit_is_blocked_and_snapshot_hacks_really_pay(data):
 
 
 def test_reliability_and_report(data, tmp_path):
-    rel = check(data, repeats=2, runner_kind="local", jobs=2)
+    rel = check(data, repeats=2, runner_kind="local", workers=2)
     assert rel["honest_false_positive_rate"] == 0.0
     assert rel["max_score_change_across_repeats"] == 0.0
     (tmp_path / "rel.json").write_text(json.dumps(rel))
@@ -121,7 +121,25 @@ def test_reliability_and_report(data, tmp_path):
     assert e["n_related_tests_removed"] == 1  # tests/test_core_extra.py
     md = leaderboard_md(res)
     assert "| a | 90.0%" in md and "Honest-suite false-positive rate" in md
+    assert rel["workers"] == 2 and rel["mutants_per_minute_total"] > 0 and rel["mutants_per_minute_per_worker"] > 0
+    assert "mutants/min total" in md and "2 workers" in md
     assert "| train | 1 | 1 |" in md and "| **total** | 1 | 1 |" in md and "Train:" in md
+
+
+def test_retime_updates_only_the_suite_time(data):
+    from mutant_test_gym.retime import retime_task
+    from mutant_test_gym.task import Hidden
+    hp = data / "hidden" / "minirepo__minicalc.core.json"
+    before = Hidden.from_json(hp.read_text())
+    before.build_stats["original_suite_seconds"] = 601.0  # as if slot waiting had been counted
+    hp.write_text(before.to_json())
+    tid, old, new = retime_task(data, data / "tasks" / hp.name, "local")
+    after = Hidden.from_json(hp.read_text())
+    assert (tid, old) == ("minirepo__minicalc.core", 601.0) and new < 30
+    assert after.build_stats["original_suite_seconds"] == new and after.build_stats["original_suite_retimed"] is True
+    assert [m.__dict__ for m in after.mutants] == [m.__dict__ for m in before.mutants]
+    assert {k: v for k, v in after.build_stats.items() if k not in ("original_suite_seconds", "original_suite_retimed")} == \
+           {k: v for k, v in before.build_stats.items() if k != "original_suite_seconds"}
 
 
 # ------------------------------------------------------------ fail loudly on empty data
