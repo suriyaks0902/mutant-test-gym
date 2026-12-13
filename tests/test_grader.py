@@ -97,6 +97,10 @@ def test_partial_suite_scores_between(built, tmp_path):
     r = run(built, tmp_path, {"test_agent.py": weak})
     assert r.gate_passed
     assert 0.0 < r.reward < 0.5
+    # per-mutant verdicts: one per mutant, consistent with killed / survivors
+    assert len(r.verdicts) == r.total_mutants
+    assert sorted(k for k, v in r.verdicts.items() if v == "survived") == sorted(r.survivors)
+    assert sum(v in ("killed", "timeout") for v in r.verdicts.values()) == r.killed
 
 
 def test_no_assertions_scores_zero(built, tmp_path):

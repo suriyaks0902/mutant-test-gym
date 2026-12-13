@@ -14,8 +14,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-randomly>=3.15", "pytest-timeout>=2.3", "coverage>=7"]
-mcp = ["fastmcp>=2"]
+dev = ["pytest>=8", "pytest-randomly>=3.15", "pytest-timeout>=2.3", "coverage>=7",
+       "anthropic>=2.20", "fastmcp>=4.1"]
+agent = ["anthropic>=2.20", "fastmcp>=4.1"]
 
 [project.scripts]
 mutant-test-gym = "mutant_test_gym.cli:main"

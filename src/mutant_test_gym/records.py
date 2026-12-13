@@ -1,6 +1,8 @@
 """One record per agent attempt, appended to a JSONL file.
 
-The agent harness (week 4) writes these; `mutant-test-gym report` reads them. Everything a
+The agent harness (agent/harness.py) writes these, one JSONL file per run under
+data/episodes/<run_id>/; `mutant-test-gym report` reads them. Each record is a full
+trajectory (every message and tool call), so it can feed SFT/GRPO later. Everything a
 resume number depends on is in here, so any number can be recomputed from the file.
 """
 from __future__ import annotations
@@ -30,6 +32,20 @@ class EpisodeRecord:
     ran_tests_before_submit: bool = False
     contamination: float = 0.0  # max similarity to the removed original tests (0–1)
     meta: dict = field(default_factory=dict)  # free-form: harness version, temperature, trace id
+    # --- agent harness (week 4). Defaults keep older record files loadable.
+    run_id: str = ""
+    prompt_version: str = ""
+    turns: int = 0              # model calls
+    run_tests_calls: int = 0
+    ended_by: str = ""          # submit | max_turns | max_run_tests | wall_clock | max_output_tokens |
+    #                             budget | no_tool_call | refusal | error
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    grade_seconds: float = 0.0  # time spent grading at submit (not in `seconds`)
+    workspace: str = ""         # the episode's workspace (the submitted suite is in its tests folder)
+    submitted_files: dict = field(default_factory=dict)  # path -> text of the agent's files at submit
+    messages: list = field(default_factory=list)   # the full conversation sent to / received from the model
+    tool_log: list = field(default_factory=list)   # one entry per tool call: turn, name, input, output, is_error, seconds
 
     @classmethod
     def from_grade(cls, model: str, run: int, task: Task, g: GradeResult, **kw) -> "EpisodeRecord":
