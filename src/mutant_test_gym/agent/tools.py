@@ -109,6 +109,7 @@ class Tools:
         self.max_run_tests = max_run_tests
         self.output_bytes = output_kb * 1024
         self.run_tests_calls = 0
+        self.read_ranges: dict[str, list[tuple[int, int]]] = {}  # path -> (first, last) line shown, per call
         self.grade_result: GradeResult | None = None
         self.grade_seconds = 0.0
 
@@ -192,6 +193,8 @@ class Tools:
             out.append(line)
             last = i
         header = f"{rel} ({len(lines)} lines)"
+        if out:
+            self.read_ranges.setdefault(rel, []).append((start, last))
         if not out:
             return header + "\n(no lines in that range)"
         more = (f"\n... lines {start}-{last} of {len(lines)} shown; call read_file with start={last + 1} for more"

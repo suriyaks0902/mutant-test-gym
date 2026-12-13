@@ -96,6 +96,11 @@ class Model:
     def complete(self, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> ModelResponse:
         raise NotImplementedError
 
+    def count_tokens(self, text: str) -> int:
+        """Tokens of `text` as one user message, in this model's tokenizer. Providers without a
+        counting endpoint may keep this estimate (about 3 characters per token for code)."""
+        return len(text) // 3
+
 
 def load_dotenv(path: Path | None = None) -> None:
     """Put KEY=value lines from .env into os.environ (values already set win). Values are
@@ -154,6 +159,13 @@ class AnthropicModel(Model):
         dropped = sum(1 for x in (getattr(r, "input_transformations", None) or [])
                       if getattr(x, "type", None) == "thinking_dropped")
         return ModelResponse(content, r.stop_reason or "", usage, getattr(r, "_request_id", None), dropped)
+
+    def count_tokens(self, text: str) -> int:
+        try:
+            return self.client.messages.count_tokens(model=self.config.api_model,
+                                                     messages=[{"role": "user", "content": text}]).input_tokens
+        except Exception:  # counting is free but rate-limited; fall back to the estimate
+            return super().count_tokens(text)
 
 
 # provider name in configs/models.yaml -> class. An OpenAI-compatible (vLLM) provider would
