@@ -15,7 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-randomly>=3.15", "pytest-timeout>=2.3", "coverage>=7",
-       "anthropic>=2.20", "fastmcp>=4.1"]
+       "anthropic>=2.20", "fastmcp>=4.1", "radon>=6"]
 agent = ["anthropic>=2.20", "fastmcp>=4.1"]
 
 [project.scripts]

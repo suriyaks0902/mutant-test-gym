@@ -210,3 +210,70 @@ def test_split_cutoff_is_heldout_date():
     assert fr.pickaxe_hits(log, "ifixai/trace_intake/schema.py", fr.split_cutoff("2026-11-12")) == []
     log = "@2025-12-24\n\nbeets/ui/display.py\n"
     assert fr.pickaxe_hits(log, "beets/util/layout.py", fr.split_cutoff("2026-03-14")) == [("2025-12-24", "beets/ui/display.py")]
+
+
+# ---------------------------------------------------------------- week 5b (docs/task_selection.md)
+
+def test_mean_cc_counts_methods_and_closures_not_classes():
+    src = (
+        "def a(x):\n    if x:\n        return 1\n    return 2\n"          # 2
+        "class C:\n    def m(self, y):\n        for i in y:\n            pass\n"  # 2
+        "    class D:\n        def n(self):\n            return 0\n"     # 1
+        "def outer():\n    def inner(z):\n        return z if z else 0\n    return inner\n"  # outer 1, inner 2
+    )
+    mean, n = fr.mean_cc(src)
+    assert n == 5
+    assert mean == (2 + 2 + 1 + 1 + 2) / 5
+
+
+def test_mean_cc_no_functions():
+    assert fr.mean_cc("X = 1\n") == (None, 0)
+
+
+def test_numbered_matches_harness_format():
+    assert fr.numbered("a\nb") == "    1  a\n    2  b"
+
+
+def test_est_tokens_uses_max_ratio_and_rounds_up():
+    src = "x = 1\n" * 10
+    assert fr.est_tokens(src) == int(len(fr.numbered(src)) * fr.TOKENS_PER_CHAR + 0.999)
+    assert fr.est_tokens(src) >= len(fr.numbered(src)) * fr.TOKENS_PER_CHAR
+
+
+def test_kind_hint_ignores_package_name():
+    assert fr.kind_hint("src/json_repair/core.py") == ""
+    assert "pars" in fr.kind_hint("src/pkg/parser.py")
+    assert "format" in fr.kind_hint("pkg/formatters/html.py")
+    assert "pars" in fr.kind_hint("dateparser.py")  # top-level single file: its own name counts
+
+
+def test_is_fix_looking_is_realbugs_message_tier():
+    assert fr.is_fix_looking("Fix crash on empty input")
+    assert fr.is_fix_looking("parser: handle regression in nested lists")
+    assert not fr.is_fix_looking("feat: fix-like feature")
+    assert not fr.is_fix_looking("refactor: bug cleanup")
+    assert not fr.is_fix_looking("Add support for NaN")
+    assert not fr.is_fix_looking("prefix handling")  # \bfix\b only
+
+
+def test_count_fix_commits_skips_add_commit():
+    from types import SimpleNamespace as C
+    commits = [C(status="M", message="Fix x\n\nbody"), C(status="M", message="fixes #12"),
+               C(status="A", message="fix: initial"), C(status="M", message="docs: fix typo"),
+               C(status="R", message="Bug in rename"), C(status="M", message="")]
+    assert fr.count_fix_commits(commits) == 3
+
+
+def test_hard_sort_heldout_then_train_fix3_then_stars():
+    rows = [
+        {"repo": "t1", "stars": "900", "fix_commits": "1", "notes": ""},
+        {"repo": "t2", "stars": "100", "fix_commits": "5", "notes": ""},
+        {"repo": "h1", "stars": "50", "fix_commits": "0", "notes": "heldout_eligible"},
+        {"repo": "t3", "stars": "300", "fix_commits": "3", "notes": ""},
+        {"repo": "h2", "stars": "80", "fix_commits": "0", "notes": "heldout_eligible"},
+    ]
+    assert [r["repo"] for r in fr.hard_sort(rows)] == ["h2", "h1", "t3", "t2", "t1"]
+
+
+def test_cc_threshold_is_v1_median():
+    assert fr.CC_THRESHOLD == 4.4494
