@@ -182,3 +182,14 @@ def test_section_commits(data, tmp_path):
     md = leaderboard_md(res)
     assert "## Provenance" in md and "| Reliability | `aaaaaaaaaa` (dirty) |" in md
     assert f"| Throughput runs | `aaaaaaaaaa` (dirty), {NOT_RECORDED} |" in md
+
+
+def test_task_set_hash_v1_list_and_order():
+    from types import SimpleNamespace as NS
+    from mutant_test_gym.report import V1_TASK_IDS, task_set_hash
+    assert len(V1_TASK_IDS) == 30
+    a = NS(task_id="a__x", mutants=[NS(id="m0001", start=3)])
+    b = NS(task_id="b__y", mutants=[NS(id="m0001", start=5), NS(id="m0002", start=9)])
+    h = task_set_hash([a, b])
+    assert len(h) == 16 and h == task_set_hash([a, b])
+    assert h != task_set_hash([b, a]) and h != task_set_hash([a])

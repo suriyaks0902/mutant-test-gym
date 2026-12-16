@@ -15,11 +15,19 @@ ARG REPO_URL
 ARG COMMIT
 ARG DIST_NAME
 ARG EXTRA_DEPS=""
+# Subdirectory holding the package (pyproject/setup.py) in a monorepo; empty = repo root.
+ARG PKG_DIR=""
+# Non-empty: keep the package's dist-info (no files) for code that reads its own version or
+# entry points via importlib.metadata (keep_metadata.py). Empty = remove it, as before.
+ARG KEEP_METADATA=""
+COPY keep_metadata.py /opt/keep_metadata.py
 
 RUN git clone --quiet ${REPO_URL} /tmp/repo && git -C /tmp/repo checkout --quiet ${COMMIT} \
-    && pip install --no-cache-dir /tmp/repo \
+    && pip install --no-cache-dir /tmp/repo/${PKG_DIR} \
        "pytest>=8,<9" "pytest-randomly>=3.15" "pytest-timeout>=2.3" "coverage>=7" ${EXTRA_DEPS} \
+    && if [ -n "${KEEP_METADATA}" ]; then python /opt/keep_metadata.py save ${DIST_NAME}; fi \
     && pip uninstall -y ${DIST_NAME} \
+    && if [ -n "${KEEP_METADATA}" ]; then python /opt/keep_metadata.py restore ${DIST_NAME}; fi \
     && rm -rf /tmp/repo /root/.cache
 
 RUN useradd --create-home runner
