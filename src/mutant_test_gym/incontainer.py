@@ -8,7 +8,9 @@ Input (stdin only, never a file in the container): JSON
      "args": [pytest args], "timeout": seconds}
 A mutant without "start" is a run on the unmodified workspace (the gate runs use that).
 Output (stdout): one line per mutant, in order, as it finishes:
-    MTG-RESULT {"id", "returncode", "timed_out", "seconds", "output_tail", "record_text"}
+    MTG-RESULT {"id", "returncode", "timed_out", "seconds", "cpu_seconds", "output_tail", "record_text"}
+cpu_seconds = user+sys CPU time of the pytest process and the descendants it waited for
+(os.wait4 rusage), so machine load from other containers doesn't count.
 record_text is whatever came through the result descriptor (MTG_RESULT_FD, a pipe only
 this pytest run holds), i.e. the grader plugin's record; the host parses it.
 
@@ -143,7 +145,27 @@ def _drain(fd_or_file, chunks: list) -> threading.Thread:
     return t
 
 
-def run_one(cmd: list[str], env: dict, uid: int, timeout: float) -> tuple[int, bool, str, str, float]:
+def wait_cpu(p: subprocess.Popen, timeout: float, on_timeout) -> tuple[int, bool, float]:
+    """Wait for p (polling os.wait4, which also returns its resource usage). On timeout call
+    on_timeout() (it must kill p) and reap it. Returns (returncode, timed_out, cpu_seconds)."""
+    deadline = time.time() + timeout
+    timed_out = False
+    while True:
+        pid, status, ru = os.wait4(p.pid, os.WNOHANG)
+        if pid:
+            break
+        if not timed_out and time.time() > deadline:
+            timed_out = True
+            on_timeout()
+            pid, status, ru = os.wait4(p.pid, 0)
+            break
+        time.sleep(0.005)
+    rc = os.waitstatus_to_exitcode(status)
+    p.returncode = rc  # reaped here, so Popen.wait() must not wait again
+    return (-1 if timed_out else rc), timed_out, ru.ru_utime + ru.ru_stime
+
+
+def run_one(cmd: list[str], env: dict, uid: int, timeout: float) -> tuple[int, bool, str, str, float, float]:
     t0 = time.time()
     rec_r, rec_w = os.pipe()
     env = dict(env, MTG_RESULT_FD=str(rec_w))
@@ -158,19 +180,14 @@ def run_one(cmd: list[str], env: dict, uid: int, timeout: float) -> tuple[int, b
     chunks: list[bytes] = []
     rec_chunks: list[bytes] = []
     readers = [_drain(p.stdout, chunks), _drain(rec_r, rec_chunks)]
-    timed_out = False
-    try:
-        rc = p.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out, rc = True, -1
+    rc, timed_out, cpu = wait_cpu(p, timeout, lambda: kill_user(uid))
     kill_user(uid)  # pytest's leftovers too: the old per-mutant container ended with pytest
-    p.wait()
     for t in readers:
         t.join(5)
     os.close(rec_r)
     out = b"".join(chunks).decode("utf-8", "replace")
     rec = b"".join(rec_chunks)[:65536].decode("utf-8", "replace")
-    return rc, timed_out, out, rec, time.time() - t0
+    return rc, timed_out, out, rec, time.time() - t0, cpu
 
 
 def main() -> None:
@@ -190,8 +207,9 @@ def main() -> None:
     for m in payload["mutants"]:
         text = original[:m["start"]] + m["replacement"] + original[m["end"]:] if "start" in m else None
         reset(uid_cmd, pw.pw_uid, payload["target_file"], text, payload.get("wipe", True))
-        rc, timed_out, tail, rec, secs = run_one(cmd, env, pw.pw_uid, payload["timeout"])
+        rc, timed_out, tail, rec, secs, cpu = run_one(cmd, env, pw.pw_uid, payload["timeout"])
         print(MARK + json.dumps({"id": m["id"], "returncode": rc, "timed_out": timed_out, "seconds": round(secs, 3),
+                                 "cpu_seconds": round(cpu, 3),
                                  "output_tail": tail[-payload.get("tail", TAIL):], "record_text": rec}), flush=True)
     kill_user(pw.pw_uid)
 

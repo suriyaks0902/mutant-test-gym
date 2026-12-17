@@ -37,6 +37,9 @@ Mining, per task (git runs on the host; anything that runs repo code runs in Doc
    the reversal only removed an API (a feature): dropped as C_api_removed. Anything else
    with no behavioural failure (only KeyError, timeouts, ...) is dropped as
    C_no_behavioural_failure. Failure types are stored per bug.
+   C2 (week 5b), checked before C: any NameError or UnboundLocalError among the failures drops the
+   candidate as C_name_error, in both tiers: the reversal deletes a name that code written after
+   the fix still uses, so those kills are collateral, not the historical bug.
 5. Promotion: a fuzzy-tier bug whose applied change has exactly the removed/added lines of
    the reversed hunks (only position and context differ; exact_change) is eligible for the
    main set, keeping its "applied_with_fuzz" label. The rest of the fuzzy tier stays out.
@@ -77,7 +80,8 @@ from .failtypes import parse_failures
 from .grader import GradeResult, _copy_workspace, grade
 from .mutate import FAMILIES, generate_mutants
 from .provenance import stamp
-from .runner import DockerRunner, LocalRunner, default_workers, install_cleanup, mutant_flags, parallel_map, set_workers
+from .runner import (DockerRunner, LocalRunner, default_workers, install_cleanup, mutant_flags, parallel_map,
+                     set_workers, timeout_args)
 from .task import Hidden, Mutant, Task, load_task_paths
 
 REAL_BUG_CAP = 20
@@ -409,7 +413,7 @@ def fails_before_passes_after(repo: Path, c: Commit, task: Task, runner, timeout
     if len(parents) < 2:
         return False
     parent = parents[1]
-    args = [*task.pytest_args, *tests, f"--timeout={task.limits.per_test_timeout_s}", "-q", "--tb=no",
+    args = [*task.pytest_args, *tests, *timeout_args(runner, task.limits), "-q", "--tb=no",
             "-p", "no:randomly"]
     with tempfile.TemporaryDirectory() as tmp:
         after = Path(tmp) / "after"
@@ -540,9 +544,16 @@ def failure_kind(f: dict) -> str:
     return "other"
 
 
+NAME_ERROR_TYPES = {"NameError", "UnboundLocalError"}
+
+
 def behavioural_verdict(failures: list[dict]) -> str:
-    """C: "behavioural" if any failure is an assertion or a pytest.raises mismatch;
-    "api_removed" if every failure only shows a missing API; else "no_behavioural_failure"."""
+    """C2 first: "name_error" if ANY failure is a NameError / UnboundLocalError (the reversal
+    doesn't compose with code written after the fix: a name it deletes is still used, as with
+    monaco eb10d3338c). Then C: "behavioural" if any failure is an assertion or a pytest.raises
+    mismatch; "api_removed" if every failure only shows a missing API; else "no_behavioural_failure"."""
+    if any(f.get("type") in NAME_ERROR_TYPES for f in failures):
+        return "name_error"
     kinds = [failure_kind(f) for f in failures]
     if any(k in BEHAVIOURAL for k in kinds):
         return "behavioural"
@@ -687,7 +698,7 @@ def mine(task: Task, hidden: Hidden, workspace: Path, checkout: Path, runner, *,
             # it imports: the smoke suite must pass on it
             smoke_rel = Path(task.tests_dir) / SMOKE_TEST_NAME
             (ws / smoke_rel).write_text(smoke_suite(task.target_import))
-            sargs = [*task.pytest_args, smoke_rel.as_posix(), f"--timeout={lim.per_test_timeout_s}", "-q", *order]
+            sargs = [*task.pytest_args, smoke_rel.as_posix(), *timeout_args(runner, lim), "-q", *order]
             smoke = run(candidates, sargs)
             (ws / smoke_rel).unlink()
             importable = []
@@ -697,7 +708,7 @@ def mine(task: Task, hidden: Hidden, workspace: Path, checkout: Path, runner, *,
                 else:
                     importable.append(b)
             # the maintainers' tests must kill it on two runs (same flags as the synthetic build)
-            targs = [*task.pytest_args, *removed, f"--timeout={lim.per_test_timeout_s}", "-q", "--tb=no", *order]
+            targs = [*task.pytest_args, *removed, *timeout_args(runner, lim), "-q", "--tb=no", *order]
             r1 = run(importable, targs)
             once = []
             for b, r in zip(importable, r1):
@@ -713,7 +724,7 @@ def mine(task: Task, hidden: Hidden, workspace: Path, checkout: Path, runner, *,
                     drop(b, "flaky_kill")
             # C: one more run per killed bug, without -x and with the failtypes plugin, so every
             # failing maintainer test and what it failed with is known (full output: own container).
-            rargs = [*task.pytest_args, *removed, f"--timeout={lim.per_test_timeout_s}", "-q", "--tb=no", "-rfE",
+            rargs = [*task.pytest_args, *removed, *timeout_args(runner, lim), "-q", "--tb=no", "-rfE",
                      "-p", "no:randomly", "-p", "mutant_test_gym.failtypes"]
 
             def record(b: RealBug):

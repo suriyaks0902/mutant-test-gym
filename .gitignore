@@ -16,3 +16,4 @@ CLAUDE.md
 logs/
 .env
 data/episodes/
+data_rebuild/

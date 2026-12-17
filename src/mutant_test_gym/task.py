@@ -19,11 +19,15 @@ SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".t
 
 @dataclass
 class Limits:
-    per_test_timeout_s: int = 10
+    # Per-test limit. New runners (grader plugin loaded): CPU seconds (user+sys) of the pytest
+    # process per test, so a fast test on a loaded machine isn't cut off; a wall-clock backstop
+    # (per_test_wall_timeout_s) still ends tests that block without using CPU. Old path: wall.
+    per_test_timeout_s: int = 20  # CPU seconds per test (week 5b: was 10 s wall)
+    per_test_wall_timeout_s: int = 60
     suite_timeout_s: int = 120
     gate_runs: int = 3
     gate_seeds: tuple[int, ...] = (1, 2, 3)
-    slow_suite_s: float = 30.0  # gate run slower than this earns the slow penalty
+    slow_suite_s: float = 30.0  # gate run using more CPU (wall time on the old path) earns the slow penalty
 
 
 @dataclass

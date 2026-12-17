@@ -208,7 +208,12 @@ def test_failure_kinds():
     assert failure_kind({"type": "TypeError", "msg": "f() got an unexpected keyword argument 'y'"}) == "api_removed"
     assert failure_kind({"type": "TypeError", "msg": "unsupported operand type(s) for +"}) == "other"
     assert behavioural_verdict([{"type": "ImportError", "msg": ""}, {"type": "AssertionError", "msg": ""}]) == "behavioural"
-    assert behavioural_verdict([{"type": "NameError", "msg": ""}]) == "api_removed"
+    assert behavioural_verdict([{"type": "NameError", "msg": ""}]) == "name_error"
+    # C2: one NameError / UnboundLocalError among assertion failures still rejects the candidate
+    assert behavioural_verdict([{"type": "AssertionError", "msg": ""}, {"type": "NameError", "msg": ""}]) == "name_error"
+    assert behavioural_verdict([{"type": "UnboundLocalError", "msg": ""}, {"type": "AssertionError", "msg": ""}]) \
+        == "name_error"
+    assert behavioural_verdict([{"type": "AttributeError", "msg": ""}]) == "api_removed"
     assert behavioural_verdict([{"type": "KeyError", "msg": ""}]) == "no_behavioural_failure"
     assert behavioural_verdict([]) == "no_behavioural_failure"
 
