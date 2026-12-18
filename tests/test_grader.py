@@ -676,3 +676,21 @@ def test_build_cpu_report_lists_tests_over_threshold(tmp_path):
     r = runner.pytest(tmp_path, ["test_busy.py", "test_sleepy.py", "-q", "--mtg-report-cpu-over=1"], ".", 60)
     assert r.returncode == 0 and list(r.record["cpu_over"]) == ["test_busy.py::test_busy"]
     assert r.record["cpu_over"]["test_busy.py::test_busy"] >= 1.5
+
+
+def test_stable_cap_changes_little_when_the_pool_changes():
+    from mutant_test_gym.build_task import _cap, _cap_stable
+    from mutant_test_gym.task import Mutant
+    pool = [Mutant(f"m{i:04d}", "src/x.py", i, f"Op{i % 7}", i * 10, i * 10 + 3, f"r{i}", f"fam{i % 4}")
+            for i in range(300)]
+    a = _cap_stable(pool, 50, "t__x")
+    assert a == _cap_stable(list(reversed(pool)), 50, "t__x")  # order of the pool doesn't matter
+    assert len(a) == 50
+    # drop 3 mutants (one of them selected) and add 2: at most a handful of the 50 change
+    smaller = [m for m in pool if m.id not in {a[0].id, "m0001", "m0002"}]
+    grown = smaller + [Mutant(f"n{i}", "src/x.py", 9000 + i, "New", 90000 + i, 90001 + i, "z", "fam0") for i in range(2)]
+    b = _cap_stable(grown, 50, "t__x")
+    assert len({m.id for m in a} ^ {m.id for m in b}) <= 2 * 3
+    # the round-robin cap reshuffles much more for the same change (why the stable cap exists)
+    c, d = _cap(pool, 50, 0), _cap(grown, 50, 0)
+    assert len({m.id for m in c} ^ {m.id for m in d}) > len({m.id for m in a} ^ {m.id for m in b})
