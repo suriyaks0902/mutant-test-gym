@@ -124,6 +124,7 @@ def regrade_run(data: Path, run_id: str, workers: int = 1, verbose: bool = True)
     excluded tests changed), "gate" (gate result or fail reason changed) or "verdict" (other)."""
     run_dir = data / "episodes" / run_id
     eps = [json.loads(ln) for ln in (run_dir / "episodes.jsonl").open()]
+    eps = [e for e in eps if e.get("ended_by") != "infra_failed"]  # never graded (provider failures)
 
     def one(ep):
         task = Task.from_json((data / "tasks" / f"{ep['task_id']}.json").read_text())

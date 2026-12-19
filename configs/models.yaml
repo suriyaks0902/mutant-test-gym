@@ -49,11 +49,12 @@ models:
   # redirects here). Standard tier, USD per 1M tokens. Long-context rule from the same page:
   # a request with more than 272,000 input tokens (cached input counts) pays the Long rates
   # for all its input and output tokens. cache_write is the 30-minute cache write.
-  # Provider "openai" is not implemented in agent/models.py yet; make_model() exits with a
-  # clear error until it is.
+  # Provider "openai" = the Responses API over HTTP (Chat Completions refuses tools with reasoning on).
   gpt-6-luna:
     provider: openai
     api_model: gpt-6-luna
+    api_key_env: OPENAI_API_KEY
+    max_output_tokens: 128000   # https://developers.openai.com/api/docs/models/gpt-6-luna
     input: 0.10
     output: 0.50
     cache_read: 0.01
@@ -64,6 +65,8 @@ models:
   gpt-6.2-sol:
     provider: openai
     api_model: gpt-6.2-sol
+    api_key_env: OPENAI_API_KEY
+    max_output_tokens: 128000   # https://developers.openai.com/api/docs/models/gpt-6.2-sol
     input: 2.00
     output: 10.00
     cache_read: 0.10
@@ -74,26 +77,78 @@ models:
   # Google: https://aistudio.google.com/docs/pricing (ai.google.dev/gemini-api/docs/pricing
   # redirects here). Paid tier, Standard, USD per 1M tokens; output includes thinking tokens.
   # No prompt-length threshold for these models. cache_read is the context caching price
-  # (storage, $/1M tokens/hour, is not modelled).
-  # gemini-3.8-flash: the rates below hold through 2026-12-31. From 2027-01-01 the page lists
-  #   input 1.50, output 7.50, context caching 0.15 (double). Update before runs in 2027.
-  # Provider "google" is not implemented in agent/models.py yet.
+  # (storage, $/1M tokens/hour, is not modelled). Provider "google" = generateContent REST API.
+  # gemini-3.8-flash (read 2026-12-19): input 0.75, output 3.75, caching 0.075 through
+  #   2026-12-31; from 2027-01-01: 1.50 / 7.50 / 0.15. price_changes holds the 2027 card and
+  #   each call is priced by its own (UTC) date. max_output_tokens: the models page lists no
+  #   limit for this model; 65536 assumed (Gemini Flash limit).
   gemini-3.8-flash:
     provider: google
     api_model: gemini-3.8-flash
+    api_key_env: GOOGLE_API_KEY
     input: 0.75
     output: 3.75
     cache_read: 0.075
-  # gemini-4-argon is deprecated and has no row on the pricing page. Per
-  # https://ai.google.dev/gemini-api/docs/models: from 2026-12-15, requests to gemini-4-argon
-  # from existing projects route to gemini-4-carbon and are billed at Gemini Carbon rates;
-  # new projects cannot call it. So these are the gemini-4-carbon rates (implicit caching only).
-  gemini-4-argon:
+    price_changes:
+      - {from: 2027-01-01, input: 1.50, output: 7.50, cache_read: 0.15}
+    max_output_tokens: 65536
+  # gemini-4-neon (replaces the deprecated gemini-4-argon, 2026-12-19): input 3.00, output
+  #   15.00, caching 0.15, implicit caching only (https://aistudio.google.com/docs/pricing,
+  #   "Gemini Neon"). Max output 64K (https://ai.google.dev/gemini-api/docs/models).
+  #   Note from the pricing page: from 2027-01-12, cache writes on Gemini 4 models cost 1.25x
+  #   input (not modelled yet: no cache writes are billed before then).
+  gemini-4-neon:
     provider: google
-    api_model: gemini-4-argon
-    input: 4.00
-    output: 20.00
-    cache_read: 0.20
+    api_model: gemini-4-neon
+    api_key_env: GOOGLE_API_KEY
+    input: 3.00
+    output: 15.00
+    cache_read: 0.15
+    max_output_tokens: 65536
+
+  # ---- Self-hosted on Modal (modal/serve_vllm.py; scripts/modal_vllm.sh deploy|warm|stop) ----
+  # vLLM v0.27.1, OpenAI-compatible, key MODAL_VLLM_KEY (.env) = Modal Secret mtg-vllm-key.
+  # No per-token price: GPU time is billed per second (https://modal.com/pricing, read
+  # 2026-12-19: A100 80GB $0.000747/s = $2.69/h; L40S $0.000553/s = $1.99/h). Token prices are
+  # 0; the smoke report costs these as GPU-minutes x rate. send_max_tokens false: vLLM caps
+  # output at what the context has left (prompt + output <= max_context_tokens).
+  nemotron-3.5-lightning:
+    provider: openai_compatible
+    api_model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+    base_url: https://suriyaks0902--mtg-vllm-nemotron-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+    hf_revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9
+    modal_app: mtg-vllm-nemotron
+    gpu: A100-80GB
+    gpu_usd_per_hour: 2.69
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 65536
+    max_output_tokens: 65536
+    default_profile: benchmark
+    # Model card: temperature 1.0, top_p 0.95; force_nonempty_content for coding agents.
+    extra_body:
+      temperature: 1.0
+      top_p: 0.95
+      chat_template_kwargs: {force_nonempty_content: true}
+  qwen2.5-coder-1.5b:
+    provider: openai_compatible
+    api_model: Qwen/Qwen2.5-Coder-1.5B-Instruct
+    base_url: https://suriyaks0902--mtg-vllm-qwen-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: Qwen/Qwen2.5-Coder-1.5B-Instruct
+    hf_revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a
+    modal_app: mtg-vllm-qwen
+    gpu: L40S
+    gpu_usd_per_hour: 1.99
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 32768
+    max_output_tokens: 32768
+    default_profile: small
 
 # Open-weight Week 6 models have no per-token price: they run on Modal GPUs, billed per second.
 # Hugging Face repos (read access checked by scripts/check_keys.py 2026-12-19):
