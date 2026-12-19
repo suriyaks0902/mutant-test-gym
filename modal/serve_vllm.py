@@ -10,7 +10,7 @@ The app is picked by MTG_VLLM_MODEL at deploy time; its name is mtg-vllm-<key>, 
 https://<workspace>--mtg-vllm-<key>-serve.modal.run (the base_url in configs/models.yaml, + /v1).
 
 Choices, with sources:
-- Image vllm/vllm-openai:v0.27.1: the vLLM version the Nemotron card names
+- Image vllm/vllm-openai:v0.27.1 (unless a model sets its own): the vLLM version the Nemotron card names
   (https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, "vLLM version").
 - Nemotron flags: the card's "1x H100 (vLLM)" command and its Tool Calling section:
   --tool-call-parser qwen3_coder --reasoning-parser nemotron_v3 --enable-auto-tool-choice, plus
@@ -45,12 +45,53 @@ MODELS = {
                  "--mamba-backend", "flashinfer", "--mamba-ssm-cache-dtype", "float16",
                  "--enable-mamba-cache-stochastic-rounding", "--mamba-cache-philox-rounds", "5"],
     },
-    "qwen": {
+    "qwen": {  # reference: Qwen2.5-Coder-1.5B (week 6 part 1)
         "repo": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
         "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
         "gpu": "L40S",
         "max_model_len": 32768,
         "args": ["--tool-call-parser", "hermes", "--enable-prefix-caching", "--max-num-seqs", "8"],
+    },
+    # ---- training-model candidates (week 6 part 2), all on L40S with the small profile (32K).
+    # Parsers from each model card (or the Qwen docs for Qwen3: hermes; see the devlog).
+    "qwen3-1p7b": {  # thinks by default; card: --reasoning-parser deepseek_r1
+        "repo": "Qwen/Qwen3-1.7B",
+        "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "gpu": "L40S",
+        "max_model_len": 32768,
+        "args": ["--tool-call-parser", "hermes", "--reasoning-parser", "deepseek_r1", "--enable-prefix-caching",
+                 "--max-num-seqs", "8"],
+    },
+    "qwen3-4b": {  # non-thinking only
+        "repo": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+        "gpu": "L40S",
+        "max_model_len": 32768,
+        "args": ["--tool-call-parser", "hermes", "--enable-prefix-caching", "--max-num-seqs", "8"],
+    },
+    "qwen35-2b": {  # card: non-thinking by default, --tool-call-parser qwen3_coder; text only
+        "repo": "Qwen/Qwen3.5-2B",
+        "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+        "gpu": "L40S",
+        "max_model_len": 32768,
+        "args": ["--tool-call-parser", "qwen3_coder", "--language-model-only", "--max-num-seqs", "8"],
+    },
+    "qwen35-4b": {  # card: thinks by default, --reasoning-parser qwen3 --tool-call-parser qwen3_coder
+        "repo": "Qwen/Qwen3.5-4B",
+        "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+        "gpu": "L40S",
+        "max_model_len": 32768,
+        "args": ["--tool-call-parser", "qwen3_coder", "--reasoning-parser", "qwen3", "--language-model-only",
+                 "--max-num-seqs", "8"],
+    },
+    "bolt-e4b": {  # card: vLLM v0.31.0, --tool-call-parser gemma4 --reasoning-parser gemma4
+        "repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16",
+        "revision": "45cdd367821cb229f1484dfa665954f738f710dc",
+        "gpu": "L40S",
+        "image": "vllm/vllm-openai:v0.31.0",
+        "max_model_len": 32768,
+        "args": ["--tool-call-parser", "gemma4", "--reasoning-parser", "gemma4", "--dtype", "bfloat16",
+                 "--limit-mm-per-prompt", '{"image":0,"video":0,"audio":0}', "--max-num-seqs", "8"],
     },
 }
 
@@ -60,7 +101,7 @@ if KEY not in MODELS:
 M = MODELS[KEY]
 PORT = 8000
 
-image = (modal.Image.from_registry("vllm/vllm-openai:v0.27.1", add_python=None)
+image = (modal.Image.from_registry(M.get("image", "vllm/vllm-openai:v0.27.1"), add_python=None)
          .entrypoint([])
          .run_commands("ln -sf \"$(command -v python3)\" /usr/local/bin/python")
          .env({"HF_HUB_ENABLE_HF_TRANSFER": "0", "MTG_VLLM_MODEL": KEY}))

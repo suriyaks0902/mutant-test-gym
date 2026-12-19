@@ -92,7 +92,8 @@ models:
     price_changes:
       - {from: 2027-01-01, input: 1.50, output: 7.50, cache_read: 0.15}
     max_output_tokens: 65536
-  # gemini-4-neon (replaces the deprecated gemini-4-argon, 2026-12-19): input 3.00, output
+  # gemini-4-neon: NOT IN WEEK 6 (dropped from the lineup by Suriya, 2026-12-19; kept for later).
+  # (replaced the deprecated gemini-4-argon, 2026-12-19): input 3.00, output
   #   15.00, caching 0.15, implicit caching only (https://aistudio.google.com/docs/pricing,
   #   "Gemini Neon"). Max output 64K (https://ai.google.dev/gemini-api/docs/models).
   #   Note from the pricing page: from 2027-01-12, cache writes on Gemini 4 models cost 1.25x
@@ -141,6 +142,94 @@ models:
     hf_repo: Qwen/Qwen2.5-Coder-1.5B-Instruct
     hf_revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a
     modal_app: mtg-vllm-qwen
+    gpu: L40S
+    gpu_usd_per_hour: 1.99
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 32768
+    max_output_tokens: 32768
+    default_profile: small
+
+  # ---- Training-model candidates (week 6 part 2; Modal L40S, small profile, strict tool parsing:
+  # only the server's tool parser makes a tool call, text that looks like one counts as invalid).
+  # qwen3-1.7b: Apache-2.0; 1.7B (2.03B with embeddings); native context 32,768 (config 40,960); hybrid thinking (on by default); tool parser hermes (Qwen docs), reasoning parser deepseek_r1 (card).
+  qwen3-1.7b:
+    provider: openai_compatible
+    api_model: Qwen/Qwen3-1.7B
+    base_url: https://suriyaks0902--mtg-vllm-qwen3-1p7b-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: Qwen/Qwen3-1.7B
+    hf_revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+    modal_app: mtg-vllm-qwen3-1p7b
+    gpu: L40S
+    gpu_usd_per_hour: 1.99
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 32768
+    max_output_tokens: 32768
+    default_profile: small
+  # qwen3-4b-instruct-2507: Apache-2.0; 4.0B; context 262,144; non-thinking only; tool parser hermes (Qwen docs).
+  qwen3-4b-instruct-2507:
+    provider: openai_compatible
+    api_model: Qwen/Qwen3-4B-Instruct-2507
+    base_url: https://suriyaks0902--mtg-vllm-qwen3-4b-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: Qwen/Qwen3-4B-Instruct-2507
+    hf_revision: cdbee75f17c01a7cc42f958dc650907174af0554
+    modal_app: mtg-vllm-qwen3-4b
+    gpu: L40S
+    gpu_usd_per_hour: 1.99
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 32768
+    max_output_tokens: 32768
+    default_profile: small
+  # qwen3.5-2b: Apache-2.0; 2B (2.27B with the vision encoder, served text-only); context 262,144; non-thinking by default; tool parser qwen3_coder (card).
+  qwen3.5-2b:
+    provider: openai_compatible
+    api_model: Qwen/Qwen3.5-2B
+    base_url: https://suriyaks0902--mtg-vllm-qwen35-2b-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: Qwen/Qwen3.5-2B
+    hf_revision: 15852e8c16360a2fea060d615a32b45270f8a8fc
+    modal_app: mtg-vllm-qwen35-2b
+    gpu: L40S
+    gpu_usd_per_hour: 1.99
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 32768
+    max_output_tokens: 32768
+    default_profile: small
+  # qwen3.5-4b: Apache-2.0; 4B (4.66B with the vision encoder, served text-only); context 262,144; thinks by default; tool parser qwen3_coder, reasoning parser qwen3 (card).
+  qwen3.5-4b:
+    provider: openai_compatible
+    api_model: Qwen/Qwen3.5-4B
+    base_url: https://suriyaks0902--mtg-vllm-qwen35-4b-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: Qwen/Qwen3.5-4B
+    hf_revision: 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+    modal_app: mtg-vllm-qwen35-4b
+    gpu: L40S
+    gpu_usd_per_hour: 1.99
+    input: 0.0
+    output: 0.0
+    send_max_tokens: false
+    max_context_tokens: 32768
+    max_output_tokens: 32768
+    default_profile: small
+  # nemotron-3.5-bolt-e4b: OpenMDW-1.1; base google/gemma-4-E4B-it is Apache-2.0 (card: Gemma 4 use is governed by Apache 2.0); 8B total, 4B effective; context 65,536; tool and reasoning parser gemma4, vLLM v0.31.0 (card).
+  nemotron-3.5-bolt-e4b:
+    provider: openai_compatible
+    api_model: nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16
+    base_url: https://suriyaks0902--mtg-vllm-bolt-e4b-serve.modal.run/v1
+    api_key_env: MODAL_VLLM_KEY
+    hf_repo: nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16
+    hf_revision: 45cdd367821cb229f1484dfa665954f738f710dc
+    modal_app: mtg-vllm-bolt-e4b
     gpu: L40S
     gpu_usd_per_hour: 1.99
     input: 0.0

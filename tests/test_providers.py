@@ -303,3 +303,17 @@ def test_responses_translation_round_trip():
     cut = M.from_responses_response({"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"},
                                      "output": []})
     assert cut.stop_reason == "max_tokens"
+
+
+def test_week6_lineup_and_candidates():
+    import yaml
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    lineup = yaml.safe_load((root / "configs" / "week6_runs.yaml").read_text())["runs"]
+    cfgs = load_config()
+    assert "gemini-4-neon" not in {r["model"] for r in lineup} and "gemini-4-neon" in cfgs  # kept, not in Week 6
+    assert all(r["model"] in cfgs and r["attempts"] >= 1 for r in lineup)
+    for name in ("qwen3-1.7b", "qwen3-4b-instruct-2507", "qwen3.5-2b", "qwen3.5-4b", "nemotron-3.5-bolt-e4b"):
+        c = cfgs[name]
+        assert c.provider == "openai_compatible" and c.default_profile == "small" and c.max_context_tokens == 32768
+        assert len(c.hf_revision) == 40 and c.base_url.startswith("https://") and c.gpu == "L40S"

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Deploy, warm up and stop the week 6 vLLM apps on Modal (modal/serve_vllm.py).
-#   scripts/modal_vllm.sh deploy nemotron|qwen   deploy one app (scales to zero after 5 idle minutes)
-#   scripts/modal_vllm.sh warm nemotron|qwen     start a container and wait until /health answers
-#   scripts/modal_vllm.sh stop                   stop both apps (run this after every run)
+#   scripts/modal_vllm.sh deploy <key>         deploy one app (scales to zero after 5 idle minutes)
+#   scripts/modal_vllm.sh warm <key>            start a container and wait until /health answers
+#   scripts/modal_vllm.sh stop                   stop every mtg-vllm app (run this after every run)
 #   scripts/modal_vllm.sh status                 list the mtg-vllm apps and their state
+#   keys: see MODELS in modal/serve_vllm.py
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APPS=(nemotron qwen)
+APPS=(nemotron qwen qwen3-1p7b qwen3-4b qwen35-2b qwen35-4b bolt-e4b)
 workspace() { modal profile current; }
 url() { echo "https://$(workspace)--mtg-vllm-$1-serve.modal.run"; }
 case "${1:-}" in
