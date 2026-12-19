@@ -120,7 +120,7 @@ def test_reliability_and_report(data, tmp_path):
     assert e["by_split"]["train"]["n_hidden_mutants"] == e["n_hidden_mutants"]
     assert e["n_related_tests_removed"] == 1  # tests/test_core_extra.py
     md = leaderboard_md(res)
-    assert "| a | 90.0%" in md and "Honest-suite false-positive rate" in md
+    assert "| a | 1 × 1 | 90.0%" in md and "Honest-suite false-positive rate" in md
     assert rel["workers"] == 2 and rel["mutants_per_minute_total"] > 0 and rel["mutants_per_minute_per_worker"] > 0
     assert "mutants/min total" in md and "2 workers" in md
     assert "| train | 1 | 1 |" in md and "| **total** | 1 | 1 |" in md and "Train:" in md
@@ -193,3 +193,25 @@ def test_task_set_hash_v1_list_and_order():
     h = task_set_hash([a, b])
     assert len(h) == 16 and h == task_set_hash([a, b])
     assert h != task_set_hash([b, a]) and h != task_set_hash([a])
+
+
+def test_leaderboard_tables_compare_models_on_the_same_tasks():
+    from mutant_test_gym.report import task_set_tables
+    a = [_rec("big", f"t{i}", k, 0.5 if i < 2 else 1.0) for i in range(5) for k in range(3)]   # 5 tasks x 3 runs
+    b = [_rec("probe", f"t{i}", 0, 0.9) for i in range(2)]                                      # 2 tasks x 1 run
+    groups = {"big": {"heldout": a}, "probe": {"heldout": b}}
+    tables = task_set_tables(groups, threshold=0.5)["heldout"]
+    shared, own = tables
+    assert shared["kind"] == "shared" and shared["tasks"] == ["t0", "t1"]
+    assert shared["models"]["big"]["score_mean"] == pytest.approx(0.5)   # big on t0, t1 only: paired
+    assert shared["models"]["big"]["n_tasks"] == 2 and shared["models"]["probe"]["n_runs"] == 1
+    assert own["kind"] == "own" and list(own["models"]) == ["big"] and len(own["tasks"]) == 5
+    assert own["models"]["big"]["score_mean"] == pytest.approx(0.8)
+
+
+def test_leaderboard_one_table_when_task_sets_match():
+    from mutant_test_gym.report import task_set_tables
+    a = [_rec("x", f"t{i}", 0, 1.0) for i in range(3)]
+    b = [_rec("y", f"t{i}", 0, 0.5) for i in range(3)]
+    tables = task_set_tables({"x": {"heldout": a}, "y": {"heldout": b}}, threshold=0.5)["heldout"]
+    assert len(tables) == 1 and tables[0]["kind"] == "shared" and set(tables[0]["models"]) == {"x", "y"}
