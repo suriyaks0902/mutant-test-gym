@@ -1154,3 +1154,23 @@ Suriya's decisions: fix rule precision, never drop maintainer tests to hide a fl
   xsdata 0.86 vs 0.607. Real bugs: Sonnet 10/18 (one attempt each, 6 tasks with bugs) vs Haiku 27/54 on the
   same tasks (3 attempts).
 - Problem: the follow-on report/commit waited ~1.7 h after the runs ended (no wake-up).
+
+## Week 6 prep: API key check and model prices (2026-12-19)
+
+- `scripts/check_keys.py`: one minimal call per provider, prints only OK/FAIL and an error type (never a
+  key or a provider error message; keys go in headers, never URLs). Result: **10/10 OK**. Anthropic
+  claude-haiku-5-5 (5 tokens); OpenAI lists gpt-6-luna and gpt-6.2-sol, gpt-6-luna call OK; Google lists
+  gemini-3.8-flash and gemini-4-argon, gemini-3.8-flash call OK; Hugging Face whoami OK (read token), read
+  access to Qwen/Qwen2.5-Coder-1.5B-Instruct and nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (both
+  ungated); Modal CLI authenticated. `.env` is in .gitignore and not shown by git status.
+- Problem: OpenAI's Responses API rejects `max_output_tokens` below 16 (`integer_below_min_value`). The
+  check uses Chat Completions with `max_completion_tokens: 5` instead.
+- Problem: gemini-3.8-flash is flaky from here: 5-token calls took 66-117 s, and some returned 503
+  UNAVAILABLE at once. The check now waits up to 240 s and retries a 503 up to 3 times (passed on try 2).
+- Problem: **gemini-4-argon is deprecated.** From 2026-12-15, calls from existing projects route to
+  gemini-4-carbon at Carbon rates ($4.00 in / $20.00 out / $0.20 cached per 1M); new projects cannot call it.
+  It still shows in our model list. The config prices it at Carbon rates.
+- Prices (USD per 1M tokens, standard tier) added to configs/models.yaml with source URLs: gpt-6-luna
+  0.10/0.50 (cached 0.01; >272K input: 0.20/0.75), gpt-6.2-sol 2.00/10.00 (cached 0.10; >272K: 4.00/15.00),
+  gemini-3.8-flash 0.75/3.75 (cached 0.075) **through 2026-12-31, then 1.50/7.50 (0.15)**, Haiku 5.5
+  unchanged. Open-weight models run on Modal GPUs (e.g. A100 80GB $2.69/h, H100 $4.29/h), listed in comments.
