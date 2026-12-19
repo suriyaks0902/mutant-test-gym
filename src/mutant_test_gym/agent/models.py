@@ -415,6 +415,10 @@ def from_chat_response(r: dict) -> ModelResponse:
     return ModelResponse(blocks, stop, usage, r.get("id"))
 
 
+CONTEXT_OVERFLOW = re.compile(r"HTTP 400.*(maximum context length|context length|max_tokens|max_completion_tokens)",
+                              re.I | re.S)
+
+
 class OpenAICompatModel(Model):
     """Chat Completions over HTTP to an OpenAI-compatible server such as vLLM on Modal
     ("openai_compatible"; base_url and key from the config)."""
@@ -428,12 +432,24 @@ class OpenAICompatModel(Model):
         payload: dict = {"model": self.config.api_model, "messages": to_chat_messages(system, messages),
                          "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"],
                                                                      "parameters": t["input_schema"]}} for t in tools]}
-        if self.config.send_max_tokens:
+        # A cap below the model's own limit (e.g. the small profile's 8192) is always sent, even
+        # to a server that otherwise caps output at the context left (send_max_tokens false).
+        capped = max_tokens < self.config.max_output_tokens
+        if self.config.send_max_tokens or capped:
             payload["max_completion_tokens"] = max_tokens
         if self.config.effort:
             payload["reasoning_effort"] = self.config.effort
         payload.update(self.config.extra_body or {})
-        r = post_json(f"{self.base_url}/chat/completions", {"authorization": f"Bearer {self.key}"}, payload, self.key)
+        url, headers = f"{self.base_url}/chat/completions", {"authorization": f"Bearer {self.key}"}
+        try:
+            r = post_json(url, headers, payload, self.key)
+        except ProviderError as e:
+            # prompt + cap > the server's context: send no cap, so the server allows what the
+            # context has left, which is then below the cap anyway.
+            if "max_completion_tokens" not in payload or not CONTEXT_OVERFLOW.search(str(e)):
+                raise
+            payload.pop("max_completion_tokens")
+            r = post_json(url, headers, payload, self.key)
         return from_chat_response(r)
 
 

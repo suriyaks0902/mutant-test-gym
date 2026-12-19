@@ -67,6 +67,7 @@ class EpisodeRecord:
     infra_errors: list = field(default_factory=list)  # provider failures retried: turn, try, kind, status, error, seconds
     invalid_tool_calls: int = 0  # malformed tool calls (bad arguments, unknown tool, unparsed markup)
     invalid_turns: int = 0       # model turns with at least one malformed tool call
+    call_usage: list = field(default_factory=list)  # per model call: turn, in, cache_read, cache_write, out, seconds
 
     @property
     def infra_failed(self) -> bool:

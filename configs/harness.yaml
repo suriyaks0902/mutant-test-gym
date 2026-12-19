@@ -6,6 +6,9 @@ profiles:
     pin_cap_tokens: 24000   # week 5a: up from the global 20,000 (pydash.numerical is 19,748)
   small:
     context_budget_tokens: 32000
+    # Week 6 (Suriya, 2026-12-19): at most 8192 output tokens per model call, for every model, so
+    # a thinking model cannot spend the whole context on one response (Qwen3-1.7B did).
+    max_output_tokens: 8192
 # The target module's source goes into the first message (never trimmed) when it is at most
 # this many tokens (a profile can override it); bigger modules fall back to read_file paging (logged per episode).
 pin_cap_tokens: 20000

@@ -317,3 +317,54 @@ def test_week6_lineup_and_candidates():
         c = cfgs[name]
         assert c.provider == "openai_compatible" and c.default_profile == "small" and c.max_context_tokens == 32768
         assert len(c.hf_revision) == 40 and c.base_url.startswith("https://") and c.gpu == "L40S"
+
+
+def test_small_profile_caps_output_at_8192_and_benchmark_does_not():
+    from mutant_test_gym.agent.harness import load_limits
+    assert load_limits("small").max_output_tokens == 8192
+    assert load_limits("benchmark").max_output_tokens is None
+    assert load_limits("small", max_output_tokens=4000).max_output_tokens == 4000  # CLI override wins
+
+
+def test_small_profile_cap_reaches_every_provider(data, tmp_path):
+    seen = []
+
+    class Recorder(ScriptedModel):
+        def complete(self, system, messages, tools, max_tokens):
+            seen.append(max_tokens)
+            return super().complete(system, messages, tools, max_tokens)
+    m = Recorder([[("submit", {})]])
+    m.config.max_output_tokens = 128000
+    from mutant_test_gym.agent.harness import load_limits
+    rec = _episode(data, tmp_path, m, limits=load_limits("small"))
+    assert seen == [8192] and rec.meta["max_output_tokens"] == 8192
+    m2 = Recorder([[("submit", {})]])
+    m2.config.max_output_tokens = 128000
+    _episode(data, tmp_path, m2, limits=load_limits("benchmark"), name="b")
+    assert seen[-1] == 128000
+
+
+def test_vllm_gets_the_cap_and_falls_back_when_the_context_is_short(monkeypatch):
+    cfg = ModelConfig(name="q", provider="openai_compatible", api_model="q", input=0, output=0, base_url="http://h/v1",
+                      api_key_env="K", send_max_tokens=False, max_output_tokens=32768)
+    monkeypatch.setenv("K", "secret")
+    sent = []
+    ok = {"choices": [{"finish_reason": "stop", "message": {"content": "hi"}}], "usage": {}}
+
+    def fake(url, headers, payload, secret, timeout=300):
+        sent.append(dict(payload))
+        if len(sent) == 2:
+            raise M.ProviderError("HTTP 400: BadRequestError This model's maximum context length is 32768 tokens")
+        return ok
+    monkeypatch.setattr(M, "post_json", fake)
+    m = M.OpenAICompatModel(cfg)
+    m.complete("s", [{"role": "user", "content": "x"}], [], 32768)    # no cap: the server decides
+    assert "max_completion_tokens" not in sent[0]
+    m.complete("s", [{"role": "user", "content": "x"}], [], 8192)     # capped, overflow, retried without
+    assert sent[1]["max_completion_tokens"] == 8192 and "max_completion_tokens" not in sent[2]
+
+
+def test_call_usage_is_recorded_per_call(data, tmp_path):
+    rec = _episode(data, tmp_path, ScriptedModel([[("list_files", {})], [("submit", {})]], usage=Usage(100, 10, 50, 5)))
+    assert [c["turn"] for c in rec.call_usage] == [1, 2]
+    assert rec.call_usage[0]["cache_read"] == 50 and rec.call_usage[0]["out"] == 10
