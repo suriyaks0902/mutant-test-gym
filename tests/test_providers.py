@@ -1,4 +1,4 @@
-"""Week 6: provider-error handling, malformed tool calls, date-based prices and the
+"""The December 2026 benchmark run: provider-error handling, malformed tool calls, date-based prices and the
 provider translations (OpenAI Chat Completions, Gemini), all without network calls."""
 from __future__ import annotations
 
@@ -190,7 +190,7 @@ def test_price_changes_pick_the_price_by_the_call_date():
     assert cfg.prices_on(date(2027, 6, 1)).input == 1.5 and cfg.input == 0.75
 
 
-def test_models_config_week6_entries():
+def test_models_config_benchmark_v2_entries():
     cfgs = load_config()
     assert "gemini-4-argon" not in cfgs
     neon = cfgs["gemini-4-neon"]
@@ -305,13 +305,13 @@ def test_responses_translation_round_trip():
     assert cut.stop_reason == "max_tokens"
 
 
-def test_week6_lineup_and_candidates():
+def test_benchmark_v2_lineup_and_candidates():
     import yaml
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
-    lineup = yaml.safe_load((root / "configs" / "week6_runs.yaml").read_text())["runs"]
+    lineup = yaml.safe_load((root / "configs" / "benchmark_v2_runs.yaml").read_text())["runs"]
     cfgs = load_config()
-    assert "gemini-4-neon" not in {r["model"] for r in lineup} and "gemini-4-neon" in cfgs  # kept, not in Week 6
+    assert "gemini-4-neon" not in {r["model"] for r in lineup} and "gemini-4-neon" in cfgs  # kept, not in the December 2026 benchmark run
     assert all(r["model"] in cfgs and r["attempts"] >= 1 for r in lineup)
     for name in ("qwen3-1.7b", "qwen3-4b-instruct-2507", "qwen3.5-2b", "qwen3.5-4b", "nemotron-3.5-bolt-e4b"):
         c = cfgs[name]

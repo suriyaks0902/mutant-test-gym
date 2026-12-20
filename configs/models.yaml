@@ -44,7 +44,7 @@ models:
     max_output_tokens: 128000
     effort: medium
 
-  # ---- Week 6 models (prices read 2026-12-19) ----
+  # ---- Models of the December 2026 benchmark run (prices read 2026-12-19) ----
   # OpenAI: https://developers.openai.com/api/docs/pricing (platform.openai.com/docs/pricing
   # redirects here). Standard tier, USD per 1M tokens. Long-context rule from the same page:
   # a request with more than 272,000 input tokens (cached input counts) pays the Long rates
@@ -92,7 +92,7 @@ models:
     price_changes:
       - {from: 2027-01-01, input: 1.50, output: 7.50, cache_read: 0.15}
     max_output_tokens: 65536
-  # gemini-4-neon: NOT IN WEEK 6 (dropped from the lineup by Suriya, 2026-12-19; kept for later).
+  # gemini-4-neon: NOT IN THE DECEMBER 2026 BENCHMARK RUN (dropped from the lineup by Suriya, 2026-12-19; kept for later).
   # (replaced the deprecated gemini-4-argon, 2026-12-19): input 3.00, output
   #   15.00, caching 0.15, implicit caching only (https://aistudio.google.com/docs/pricing,
   #   "Gemini Neon"). Max output 64K (https://ai.google.dev/gemini-api/docs/models).
@@ -151,7 +151,7 @@ models:
     max_output_tokens: 32768
     default_profile: small
 
-  # ---- Training-model candidates (week 6 part 2; Modal L40S, small profile, strict tool parsing:
+  # ---- Training-model candidates (the December 2026 benchmark run, part 2; Modal L40S, small profile, strict tool parsing:
   # only the server's tool parser makes a tool call, text that looks like one counts as invalid).
   # qwen3-1.7b: Apache-2.0; 1.7B (2.03B with embeddings); native context 32,768 (config 40,960); hybrid thinking (on by default); tool parser hermes (Qwen docs), reasoning parser deepseek_r1 (card).
   qwen3-1.7b:
@@ -222,7 +222,7 @@ models:
     max_context_tokens: 32768
     max_output_tokens: 32768
     default_profile: small
-  # WEEK 6 TRAINING MODEL (Suriya, 2026-12-19; fallback: qwen3.5-4b). See configs/week6_runs.yaml.
+  # TRAINING MODEL OF THE DECEMBER 2026 BENCHMARK RUN (Suriya, 2026-12-19; fallback: qwen3.5-4b). See configs/benchmark_v2_runs.yaml.
   # nemotron-3.5-bolt-e4b: OpenMDW-1.1; base google/gemma-4-E4B-it is Apache-2.0 (card: Gemma 4 use is governed by Apache 2.0); 8B total, 4B effective; context 65,536; tool and reasoning parser gemma4, vLLM v0.31.0 (card).
   nemotron-3.5-bolt-e4b:
     provider: openai_compatible
@@ -241,7 +241,7 @@ models:
     max_output_tokens: 32768
     default_profile: small
 
-# Open-weight Week 6 models have no per-token price: they run on Modal GPUs, billed per second.
+# Open-weight models of the December 2026 benchmark run have no per-token price: they run on Modal GPUs, billed per second.
 # Hugging Face repos (read access checked by scripts/check_keys.py 2026-12-19):
 #   Qwen/Qwen2.5-Coder-1.5B-Instruct
 #   nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16

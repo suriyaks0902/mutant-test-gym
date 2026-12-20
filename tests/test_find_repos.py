@@ -212,7 +212,7 @@ def test_split_cutoff_is_heldout_date():
     assert fr.pickaxe_hits(log, "beets/util/layout.py", fr.split_cutoff("2026-03-14")) == [("2025-12-24", "beets/ui/display.py")]
 
 
-# ---------------------------------------------------------------- week 5b (docs/task_selection.md)
+# ---------------------------------------------------------------- task set v2 (docs/task_selection.md)
 
 def test_mean_cc_counts_methods_and_closures_not_classes():
     src = (

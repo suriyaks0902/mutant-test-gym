@@ -1,6 +1,6 @@
-"""Week 6 cost estimate from the episodes run so far (no model calls).
+"""Cost estimate for the December 2026 benchmark run, from the episodes run so far (no model calls).
 
-    .venv/bin/python scripts/week6_estimate.py [--data data] [--runs configs/week6_runs.yaml]
+    .venv/bin/python scripts/estimate_benchmark_cost.py [--data data] [--runs configs/benchmark_v2_runs.yaml]
 
 Method (every input is a saved episode record or configs/models.yaml):
 1. Reference token counts per episode. Hard tasks = latex2mathml, pddl, xsdata (the three
@@ -10,12 +10,12 @@ Method (every input is a saved episode record or configs/models.yaml):
 2. Anthropic models: the mean recorded cost of their own episodes (each call was priced
    when it ran). Every other model gets the mean of the Haiku and Sonnet reference
    episodes, split into cached / uncached prompt tokens by that model's own cached share in
-   its week 6 smoke test, priced with its prices on the run date (price_changes apply).
+   its smoke test for the December 2026 benchmark run, priced with its prices on the run date (price_changes apply).
    Long-context surcharges are left out: they apply per request, and no request passes the
    64K context budget (the thresholds are 100K for Haiku and 272K for OpenAI).
 3. Smoke floor: the model's own smoke-test cost on cachetools.keys (an easy task) x episodes.
 3b. Verbosity: each model's smoke-test tokens on cachetools.keys divided by Haiku's mean on the
-   same task (week 4 v3 sweep). A model that reads/writes more per episode costs more than
+   same task (agent harness v3 sweep). A model that reads/writes more per episode costs more than
    price scaling says, so the "adjusted" column multiplies by this factor (an upper-end guess
    from a single smoke episode).
 4. Self-hosted models (Modal): cost = GPU time x the GPU rate. GPU time = cold start + the
@@ -78,7 +78,7 @@ def scaled_cost(cfg: ModelConfig, ref: dict, cached_share: float, when: date) ->
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=str(ROOT / "data"))
-    ap.add_argument("--runs", default=str(ROOT / "configs" / "week6_runs.yaml"))
+    ap.add_argument("--runs", default=str(ROOT / "configs" / "benchmark_v2_runs.yaml"))
     ap.add_argument("--date", default=None, help="price date (default: today; Flash doubles on 2027-01-01)")
     a = ap.parse_args()
     data = Path(a.data)

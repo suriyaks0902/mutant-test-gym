@@ -45,14 +45,14 @@ MODELS = {
                  "--mamba-backend", "flashinfer", "--mamba-ssm-cache-dtype", "float16",
                  "--enable-mamba-cache-stochastic-rounding", "--mamba-cache-philox-rounds", "5"],
     },
-    "qwen": {  # reference: Qwen2.5-Coder-1.5B (week 6 part 1)
+    "qwen": {  # reference: Qwen2.5-Coder-1.5B (the December 2026 benchmark run, part 1)
         "repo": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
         "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
         "gpu": "L40S",
         "max_model_len": 32768,
         "args": ["--tool-call-parser", "hermes", "--enable-prefix-caching", "--max-num-seqs", "8"],
     },
-    # ---- training-model candidates (week 6 part 2), all on L40S with the small profile (32K).
+    # ---- training-model candidates (the December 2026 benchmark run, part 2), all on L40S with the small profile (32K).
     # Parsers from each model card (or the Qwen docs for Qwen3: hermes; see the devlog).
     "qwen3-1p7b": {  # thinks by default; card: --reasoning-parser deepseek_r1
         "repo": "Qwen/Qwen3-1.7B",
