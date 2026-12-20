@@ -1392,3 +1392,14 @@ real-bug set.
   BSD-2-Clause 1). Each licence checked against the LICENSE file in the checkout; each commit against the checkout
   HEAD. **LICENSE**: MIT (pyproject already declared MIT; all upstream licences are permissive and no upstream code
   is tracked).
+
+## Public paths without plan-week names (2026-12-20)
+
+- Renamed results/week6/ -> results/v2-2026-12/ (tracked: results.json, leaderboard.md; the other files moved too and
+  stay ignored) and docs/patch_audit_week6.{md,json} -> docs/patch_audit_v2.{md,json}. Earlier entries in this log
+  keep the old paths. Nothing regenerated: results.json's provenance command still says `--out results/week6`, and
+  run ids (week6-haiku etc.) are unchanged.
+- Week wording replaced in user-facing text only: README, docs/design.md, doc titles (patch audit, real-bug audits,
+  task selection), scripts/find_repos.py help and usage text, patch_audit.py title and default --results path,
+  modal docstrings. Code comments, configs, tests, run ids, script file names (week6_runs.sh, week6_estimate.py,
+  configs/week6_runs.yaml) and repos/ history files (week2_shortlist.md, week5b_*.md) still say "week".

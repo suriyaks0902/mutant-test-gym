@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy, warm up and stop the week 6 vLLM apps on Modal (modal/serve_vllm.py).
+# Deploy, warm up and stop the vLLM apps on Modal (modal/serve_vllm.py).
 #   scripts/modal_vllm.sh deploy <key>         deploy one app (scales to zero after 5 idle minutes)
 #   scripts/modal_vllm.sh warm <key>            start a container and wait until /health answers
 #   scripts/modal_vllm.sh stop                   stop every mtg-vllm app (run this after every run)

@@ -1,10 +1,10 @@
-"""Week 2 repo discovery: find candidate repos and rank one module/test pair per repo.
+"""Repo discovery: find candidate repos and rank one module/test pair per repo.
 
     .venv/bin/python scripts/find_repos.py run      # search, clone, filter, write repos/candidates.csv
     .venv/bin/python scripts/find_repos.py run --rescore  # recompute dates/flags for repos/candidates.csv, no search
-    .venv/bin/python scripts/find_repos.py verify   # check the week 2 shortlist, write repos/week2_shortlist.md
+    .venv/bin/python scripts/find_repos.py verify   # check the task set v1 shortlist, write repos/week2_shortlist.md
     .venv/bin/python scripts/find_repos.py semver   # semver module/test pairs with mutant counts
-    .venv/bin/python scripts/find_repos.py hard     # week 5b: task set v2 candidates -> repos/candidates_v2.csv
+    .venv/bin/python scripts/find_repos.py hard     # task set v2 candidates -> repos/candidates_v2.csv
 
 Nothing here adds a repo to the benchmark; repos/candidates.csv is a list to choose from.
 
@@ -1037,11 +1037,11 @@ def main() -> None:
                    help="recompute module_added and heldout_eligible for repos/candidates.csv; no search")
     sub.add_parser("verify")
     sub.add_parser("semver")
-    h = sub.add_parser("hard", help="week 5b: candidates for task set v2 (docs/task_selection.md)")
+    h = sub.add_parser("hard", help="candidates for task set v2 (docs/task_selection.md)")
     h.add_argument("--topics", nargs="+", default=HARD_TOPICS)
     h.add_argument("--pages", type=int, default=1)
     h.add_argument("--with-week2", action="store_true", help="also re-check the repos in repos/candidates.csv")
-    sub.add_parser("hard-shortlist", help="week 5b: write repos/week5b_shortlist.md from HARD_PICKS")
+    sub.add_parser("hard-shortlist", help="task set v2: write repos/week5b_shortlist.md from HARD_PICKS")
     a = ap.parse_args()
     {"run": run, "verify": verify, "semver": semver, "hard": hard, "hard-shortlist": hard_shortlist}[a.cmd](a)
 

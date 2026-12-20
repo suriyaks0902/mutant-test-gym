@@ -1,4 +1,4 @@
-# Real-bug audit (week 5a re-mine, 2026-12-13)
+# Real-bug audit (re-mine, 2026-12-13)
 
 Every kept real bug, main set and fuzzy tier, read by hand (commit message and target-module diff) and labelled
 fix / feature / refactor / unclear. Labels are a review aid only: nothing was dropped because of them.

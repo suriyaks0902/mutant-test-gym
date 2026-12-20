@@ -1,4 +1,4 @@
-"""OpenAI-compatible vLLM servers on Modal, one app per model (week 6).
+"""OpenAI-compatible vLLM servers on Modal, one app per model.
 
     scripts/modal_vllm.sh deploy nemotron|qwen     # deploy (the app scales to zero when idle)
     scripts/modal_vllm.sh warm nemotron|qwen       # wait until /health answers (cold start)

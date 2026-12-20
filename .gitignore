@@ -9,10 +9,10 @@ data/tasks/
 repos/vetting_results.json
 results/*
 !results/demo/
-!results/week6/
-results/week6/*
-!results/week6/results.json
-!results/week6/leaderboard.md
+!results/v2-2026-12/
+results/v2-2026-12/*
+!results/v2-2026-12/results.json
+!results/v2-2026-12/leaderboard.md
 results/demo/data/
 results/demo/runs.jsonl
 checkouts_candidates/

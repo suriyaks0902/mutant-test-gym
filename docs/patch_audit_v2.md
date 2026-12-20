@@ -1,4 +1,4 @@
-# Patch audit (week 6)
+# Patch audit (task set v2, benchmark run December 2026)
 
 Runs: week6-sol, week6-probe-sol, week6-sonnet, week6-luna. Classes: (a) dependency or attribute the module uses; (b) function or class defined in the target module, stubbed; (c) wrapper or spy around a target-module function.
 
