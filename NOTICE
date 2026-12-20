@@ -1,5 +1,5 @@
 Mutant Test Gym
-Copyright (c) 2026 Suriya
+Copyright (c) 2026 Suriya Kasiyalan Siva
 
 This repository does not include the source code of the projects below. It lists them
 (repos/repos.yaml) and pins one commit of each; scripts/pipeline.py clones them locally,

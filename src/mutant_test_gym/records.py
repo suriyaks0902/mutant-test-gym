@@ -3,7 +3,7 @@
 The agent harness (agent/harness.py) writes these, one JSONL file per run under
 data/episodes/<run_id>/; `mutant-test-gym report` reads them. Each record is a full
 trajectory (every message and tool call), so it can feed SFT/GRPO later. Everything a
-resume number depends on is in here, so any number can be recomputed from the file.
+published number depends on is in here, so any number can be recomputed from the file.
 """
 from __future__ import annotations
 

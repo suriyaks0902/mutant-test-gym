@@ -1,6 +1,6 @@
 """Turn run records + red-team + reliability output into results.json and leaderboard.md.
 
-Every number on the resume should trace back to one invocation of this script.
+Every published number should trace back to one invocation of this script.
 
     mutant-test-gym report --data data --runs results/runs/*.jsonl \
         --redteam results/redteam.json --reliability results/reliability.json \
